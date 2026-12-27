@@ -95,6 +95,8 @@ fieldset{border:0;margin-bottom:18px}legend{font:700 19px var(--disp);text-trans
 .importer{display:flex;gap:10px;margin-bottom:8px}.importer input{flex:1;min-width:0}
 .codebox{width:100%;font-size:11px}
 .fine{margin-top:18px}
+.ideas{display:flex;flex-direction:column;gap:12px;max-width:560px}.ideas label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mut)}
+textarea{font:inherit;background:#0e1117;border:1px solid var(--line);border-radius:8px;padding:8px 10px;color:var(--txt);resize:vertical}
 #toast{position:fixed;left:50%;bottom:20px;transform:translate(-50%,150%);background:#fff;color:#000;border-radius:10px;padding:10px 18px;font-weight:600;transition:transform .25s;visibility:hidden;max-width:90vw}
 #toast.show{transform:translate(-50%,0);visibility:visible}
 @media(max-width:860px){
@@ -114,6 +116,7 @@ fieldset{border:0;margin-bottom:18px}legend{font:700 19px var(--disp);text-trans
     <button data-v="builder">Constructor</button>
     <button data-v="legends">Motores Leyendas</button>
     <button data-v="garage">Mi garaje</button>
+    <button data-v="ideas">Sugerencias</button>
   </nav>
 </header>
 
@@ -200,6 +203,17 @@ fieldset{border:0;margin-bottom:18px}legend{font:700 19px var(--disp);text-trans
   <div class="panel importer"><input id="code" placeholder="Pega aquí el código de un motor" autocomplete="off"><button id="import" class="ghost">Importar</button></div>
   <p id="gmsg" class="muted" role="status"></p>
   <div class="cards" id="mine"></div>
+</section>
+<section id="v-ideas" class="view" hidden>
+  <div class="intro"><h1>Sugerencias</h1><p>¿Qué motor falta? ¿Cuál no suena bien? Cuéntamelo.</p></div>
+  <form class="panel ideas" id="ideas">
+    <label>Tu nombre (opcional)<input name="nombre" maxlength="60" autocomplete="off"></label>
+    <label>Tipo<select name="tipo"><option>Sonido de un motor</option><option>Motor que falta</option><option>Error</option><option>Otra idea</option></select></label>
+    <label>Mensaje<textarea name="mensaje" rows="5" maxlength="2000" required></textarea></label>
+    <input type="text" name="_gotcha" tabindex="-1" autocomplete="off" hidden>
+    <button class="start" id="ideaSend">ENVIAR</button>
+    <p id="ideaMsg" class="muted" role="status"></p>
+  </form>
 </section>
 </main>
 <div id="toast" role="status"></div>
@@ -1162,6 +1176,8 @@ function drawModel() {
   });
   ['pointerup', 'pointercancel'].forEach(n => cv.addEventListener(n, () => last = null));
 })();
+/* SUGERENCIAS: pega aquí la dirección de tu formulario de Formspree, por ejemplo 'https://formspree.io/f/abcdwxyz' */
+const SUGERENCIAS_URL = 'https://formspree.io/f/xvkrdlbe';
 const $ = id => document.getElementById(id);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
@@ -1759,6 +1775,18 @@ function toast(m) { $('toast').textContent = m; $('toast').classList.add('show')
 function persist() { if (E) store.set('lm_state', { view, current, build }); }
 
 /* ===== Eventos ===== */
+$('ideas').onsubmit = async e => {
+  e.preventDefault();
+  const form = e.target, msg = $('ideaMsg'), btn = $('ideaSend');
+  if (!SUGERENCIAS_URL) { msg.textContent = 'El buzón todavía no está configurado.'; return; }
+  btn.disabled = true; msg.textContent = 'Enviando…';
+  try {
+    const r = await fetch(SUGERENCIAS_URL, { method: 'POST', body: new FormData(form), headers: { Accept: 'application/json' } });
+    if (!r.ok) throw 0;
+    form.reset(); msg.textContent = '¡Gracias! Tu sugerencia fue enviada.';
+  } catch { msg.textContent = 'No se pudo enviar. Inténtalo de nuevo más tarde.'; }
+  btn.disabled = false;
+};
 $('nav').onclick = e => e.target.dataset.v && go(e.target.dataset.v);
 $('start').onclick = e => { e.currentTarget.blur(); toggleStart(); };
 $('mode').onclick = e => e.target.dataset.m && setMode(e.target.dataset.m);
